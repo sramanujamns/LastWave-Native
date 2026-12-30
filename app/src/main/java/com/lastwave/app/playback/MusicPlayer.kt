@@ -4064,6 +4064,9 @@ class MusicPlayer @Inject constructor(
     private fun handleAudioFocusChange(action: AudioFocusAction) {
         android.util.Log.i("MusicPlayer", "Audio focus change: $action")
         PlaybackDiagnostics.event("Focus", "change=$action cast=$isCasting usbDsd=${exclusiveUsbOutput.isDsdActive()}")
+        val musicOnCalls = context
+            .getSharedPreferences("audiobridge_prefs", android.content.Context.MODE_PRIVATE)
+            .getBoolean("music_on_calls", false)
         when (action) {
             AudioFocusAction.Restore -> {
                 applyFocusGain(1f)
@@ -4073,9 +4076,16 @@ class MusicPlayer @Inject constructor(
                 pauseForAudioFocus(autoRestore = false)
                 abandonMediaAudioFocus()
             }
-            AudioFocusAction.PauseTransiently -> pauseForAudioFocus(autoRestore = true)
+            AudioFocusAction.PauseTransiently -> {
+                if (musicOnCalls) {
+                    android.util.Log.i("MusicPlayer", "Music on calls ON: ignoring PauseTransiently")
+                    applyFocusGain(1f)
+                } else {
+                    pauseForAudioFocus(autoRestore = true)
+                }
+            }
             AudioFocusAction.Duck -> {
-                applyFocusGain(0.2f)
+                applyFocusGain(if (musicOnCalls) 1f else 0.2f)
                 // DoP carries DSD marker bytes; PCM scaling would corrupt its payload.
                 if (exclusiveUsbOutput.isDsdActive()) {
                     playbackFocus.markRequiresReacquire()
