@@ -1335,6 +1335,31 @@ fun SettingsScreen(
                             )
                         }
                         add { position ->
+                            val callPrefs = remember {
+                                textContext.getSharedPreferences("audiobridge_prefs", android.content.Context.MODE_PRIVATE)
+                            }
+                            var musicOnCalls by remember {
+                                mutableStateOf(callPrefs.getBoolean("music_on_calls", false))
+                            }
+                            SettingsToggleCard(
+                                icon = Icons.Rounded.SpeakerPhone,
+                                iconContainer = MaterialTheme.colorScheme.tertiaryContainer,
+                                iconTint = MaterialTheme.colorScheme.onTertiaryContainer,
+                                title = "Music on calls",
+                                subtitle = if (musicOnCalls) {
+                                    "Keep playing during transient interruptions (e.g. SIM calls)"
+                                } else {
+                                    "Default: pause playback during calls"
+                                },
+                                checked = musicOnCalls,
+                                onCheckedChange = { enabled ->
+                                    musicOnCalls = enabled
+                                    callPrefs.edit().putBoolean("music_on_calls", enabled).apply()
+                                },
+                                position = position,
+                            )
+                        }
+                        add { position ->
                             SettingsToggleCard(
                                 icon = Icons.Filled.Downloading,
                                 iconContainer = MaterialTheme.colorScheme.secondaryContainer,
