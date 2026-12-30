@@ -391,14 +391,29 @@ jobs:
       - name: Grant Gradle execute permission
         run: chmod +x gradlew
 
+      - name: Generate temporary release signing key
+        if: ${{ secrets.SIGNING_KEY == '' }}
+        run: |
+          keytool -genkeypair -v \
+            -keystore "$RUNNER_TEMP/audiobridge-release.jks" \
+            -keyalg RSA -keysize 2048 -validity 10000 \
+            -alias release_key \
+            -storepass audiobridge123 \
+            -keypass audiobridge123 \
+            -dname "CN=AudioBridge, OU=Dev, O=Local, L=Local, S=Local, C=IN"
+          echo "RELEASE_STORE_FILE=$RUNNER_TEMP/audiobridge-release.jks" >> "$GITHUB_ENV"
+          echo "RELEASE_STORE_PASSWORD=audiobridge123" >> "$GITHUB_ENV"
+          echo "RELEASE_KEY_ALIAS=release_key" >> "$GITHUB_ENV"
+          echo "RELEASE_KEY_PASSWORD=audiobridge123" >> "$GITHUB_ENV"
+
       - name: Build Release APK
         env:
           ADDON_CLIENT_SECRET: ${{ secrets.ADDON_CLIENT_SECRET }}
           SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
           SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
-          RELEASE_STORE_PASSWORD: ${{ secrets.KEY_STORE_PASSWORD || secrets.RELEASE_STORE_PASSWORD }}
+          RELEASE_STORE_PASSWORD: ${{ secrets.KEY_STORE_PASSWORD || secrets.RELEASE_STORE_PASSWORD || 'audiobridge123' }}
           RELEASE_KEY_ALIAS: ${{ secrets.ALIAS || secrets.RELEASE_KEY_ALIAS || 'release_key' }}
-          RELEASE_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD || secrets.RELEASE_KEY_PASSWORD }}
+          RELEASE_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD || secrets.RELEASE_KEY_PASSWORD || 'audiobridge123' }}
         run: >-
           ./gradlew :app:assembleRelease
           -Dorg.gradle.jvmargs="${GRADLE_HEAP} -XX:+UseParallelGC -XX:MaxMetaspaceSize=1g"
